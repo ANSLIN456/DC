@@ -1,0 +1,11 @@
+
+fastapi
+uvicorn[standard]
+firebase-admin
+python-dotenv
+pydantic-settings
+slowapi
+redis
+cloudinary
+python-multipart
+python-dotenv

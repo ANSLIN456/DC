@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Firebase credentials
+serviceAccountKey.json
+**/serviceAccountKey.json
+
+# Redis / local files
+*.log

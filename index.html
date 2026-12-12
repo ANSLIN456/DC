@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DC. | Bespoke Luxury Streetwear</title>
+    
+    <!-- Luxury Editorial Fonts: Cinzel, Playfair Display, & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Cinzel"', 'serif'],
+              editorial: ['"Playfair Display"', 'serif'],
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            },
+            colors: {
+              ivory: '#faf8f5',
+              pearl: '#ffffff',
+              obsidian: '#0f0e0c',
+              gold: {
+                light: '#f3e5ab',
+                DEFAULT: '#c59b27',
+                dark: '#967315',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: #faf8f5;
+        color: #0f0e0c;
+        overflow-x: hidden;
+      }
+      /* Metallic Gold Text Shimmer for Light Backgrounds */
+      .text-gold-foil {
+        background: linear-gradient(135deg, #8a640f 0%, #d4af37 45%, #b38728 75%, #6e4f0a 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      /* Pearl White & Champagne Ambient Mesh */
+      .bg-pearl-mesh {
+        background: 
+          radial-gradient(circle at 80% 35%, rgba(212, 175, 55, 0.16) 0%, rgba(243, 229, 171, 0.12) 35%, transparent 65%),
+          radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.9) 0%, transparent 50%),
+          linear-gradient(180deg, #ffffff 0%, #faf8f5 60%, #f3efe8 100%);
+      }
+    </style>
+  </head>
+  <body class="antialiased selection:bg-[#d4af37] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
