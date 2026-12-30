@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -6,7 +5,7 @@ from dotenv import load_dotenv
 # Resolve backend directory
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
-# Load backend/.env
+# Load backend/.env (ignored gracefully in production when env vars are set in Render)
 load_dotenv(BACKEND_DIR / ".env")
 
 
@@ -24,9 +23,11 @@ class Settings:
         "serviceAccountKey.json"
     )
 
+    _raw_sa_path = Path(SERVICE_ACCOUNT_PATH)
     FIREBASE_SERVICE_ACCOUNT = (
-        BACKEND_DIR / SERVICE_ACCOUNT_PATH
-    ).resolve()
+        _raw_sa_path if _raw_sa_path.is_absolute()
+        else (BACKEND_DIR / _raw_sa_path).resolve()
+    )
 
     REDIS_URL = os.getenv(
         "REDIS_URL",
@@ -36,8 +37,15 @@ class Settings:
     FRONTEND_URL = os.getenv(
         "FRONTEND_URL",
         "http://localhost:5173"
+    ).rstrip("/")
+
+    # Supabase Storage
+    SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
+    SUPABASE_STORAGE_BUCKET = os.getenv(
+        "SUPABASE_STORAGE_BUCKET",
+        "product-images"
     )
 
 
 settings = Settings()
-

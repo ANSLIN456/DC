@@ -1,20 +1,17 @@
-from pathlib import Path
 from datetime import datetime, timezone
 from typing import Any, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
+from supabase import Client, create_client
 
 from app.auth import get_current_admin
+from app.config import settings
 from app.firebase import get_firestore
 
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
-
-# backend/static/uploads/
-UPLOAD_DIR = Path(__file__).resolve().parent.parent / "static" / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
@@ -23,6 +20,15 @@ ALLOWED_IMAGE_TYPES = {
     "image/png": ".png",
     "image/webp": ".webp",
 }
+
+
+def get_supabase_client() -> Client:
+    if not settings.SUPABASE_URL or not settings.SUPABASE_SECRET_KEY:
+        raise HTTPException(
+            status_code=500,
+            detail="Supabase storage is not configured on the server.",
+        )
+    return create_client(settings.SUPABASE_URL, settings.SUPABASE_SECRET_KEY)
 
 
 # --------------------------------------------------
@@ -64,13 +70,12 @@ class ProductUpdate(BaseModel):
 
 
 # --------------------------------------------------
-# UPLOAD PRODUCT IMAGE
+# UPLOAD PRODUCT IMAGE (SUPABASE STORAGE)
 # Admin only
 # --------------------------------------------------
 
 @router.post("/upload-image")
 async def upload_product_image(
-    request: Request,
     file: UploadFile = File(...),
     admin: dict = Depends(get_current_admin),
 ):
@@ -96,20 +101,28 @@ async def upload_product_image(
 
     extension = ALLOWED_IMAGE_TYPES[file.content_type]
     filename = f"{uuid4().hex}{extension}"
-    destination = UPLOAD_DIR / filename
+    object_path = f"uploads/{filename}"
+    bucket_name = settings.SUPABASE_STORAGE_BUCKET
 
     try:
-        destination.write_bytes(contents)
-    except OSError:
+        supabase = get_supabase_client()
+        supabase.storage.from_(bucket_name).upload(
+            path=object_path,
+            file=contents,
+            file_options={
+                "content-type": file.content_type,
+                "cache-control": "3600",
+                "upsert": "false",
+            },
+        )
+        image_url = supabase.storage.from_(bucket_name).get_public_url(object_path)
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail="Unable to save image on the server.",
+            detail="Unable to upload image to Supabase Storage.",
         )
-
-    image_url = (
-        str(request.base_url).rstrip("/")
-        + f"/static/uploads/{filename}"
-    )
 
     return {
         "status": "success",
