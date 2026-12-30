@@ -501,7 +501,6 @@ export default function ProductDetails({
         const candidateUrls = [
           encodeURI(modelUrl),
           '/models/tshirt-mockup.glb',
-          '/models/tshirt-mockup.glb',
         ].filter((u, idx, arr) => u && arr.indexOf(u) === idx);
 
         const tryLoadAt = (index) => {
