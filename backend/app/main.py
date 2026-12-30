@@ -1,15 +1,17 @@
 import logging
+import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
+from app.auth import get_current_user
 from app.config import settings
 from app.firebase import get_firestore
-from app.auth import get_current_user
-from app.products import router as products_router
 from app.orders import router as orders_router
+from app.products import router as products_router
 from app.store_management import router as store_router
 
 
@@ -21,18 +23,28 @@ logger = logging.getLogger("dc_backend")
 # Create FastAPI app
 app = FastAPI(
     title=settings.APP_NAME,
-    version=settings.APP_VERSION
+    version=settings.APP_VERSION,
 )
 
 
 # CORS configuration
+raw_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    settings.FRONTEND_URL,
+    *(origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",")),
+]
+allowed_origins = list(
+    dict.fromkeys(
+        origin.rstrip("/")
+        for origin in raw_origins
+        if origin and origin.strip()
+    )
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        settings.FRONTEND_URL
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -51,7 +63,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(
     "/static",
     StaticFiles(directory=str(STATIC_DIR)),
-    name="static"
+    name="static",
 )
 
 
@@ -66,8 +78,13 @@ app.include_router(store_router)
 async def root():
     return {
         "message": "Welcome to DC. Fashion API",
-        "status": "running"
+        "status": "running",
     }
+
+
+@app.head("/")
+async def root_head():
+    return Response(status_code=200)
 
 
 # Backend health check
@@ -75,7 +92,7 @@ async def root():
 async def health():
     return {
         "status": "healthy",
-        "service": "DC. Backend"
+        "service": "DC. Backend",
     }
 
 
@@ -90,7 +107,7 @@ async def firebase_health():
         return {
             "status": "connected",
             "service": "Firebase Firestore",
-            "project": settings.FIREBASE_PROJECT_ID
+            "project": settings.FIREBASE_PROJECT_ID,
         }
 
     except Exception:
@@ -98,16 +115,16 @@ async def firebase_health():
 
         raise HTTPException(
             status_code=503,
-            detail="Firebase connection failed. Check backend configuration."
+            detail="Firebase connection failed. Check backend configuration.",
         )
 
 
 # Current authenticated user
 @app.get("/api/auth/me")
 async def get_my_profile(
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
 ):
     return {
         "status": "authenticated",
-        "user": current_user
+        "user": current_user,
     }
