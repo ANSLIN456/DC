@@ -40,7 +40,11 @@ export default function ProductDetails({
     ],
   };
 
-  const modelUrl = activeProduct.modelUrl || '/models/tshirt-mockup.glb';
+  const rawModelUrl = (activeProduct.modelUrl || '').trim();
+const modelUrl =
+  !rawModelUrl || rawModelUrl.includes('t-shirt.mockup.glb')
+    ? '/models/tshirt-mockup.glb'
+    : rawModelUrl;
 
   const backPrintUrl =
     activeProduct.backPrintImage ||
