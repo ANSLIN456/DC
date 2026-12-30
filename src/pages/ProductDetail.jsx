@@ -30,7 +30,7 @@ export default function ProductDetails({
     stock: 10,
     rating: 4.8,
     reviewsCount: 342,
-    modelUrl: '/models/t-shirt.mockup.glb',
+    modelUrl: '/models/tshirt-mockup.glb',
     backPrintImage: '',
     image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=1000&auto=format&fit=crop',
     gallery: [
@@ -40,7 +40,7 @@ export default function ProductDetails({
     ],
   };
 
-  const modelUrl = activeProduct.modelUrl || '/models/t-shirt.mockup.glb';
+  const modelUrl = activeProduct.modelUrl || '/models/tshirt-mockup.glb';
 
   const backPrintUrl =
     activeProduct.backPrintImage ||
@@ -500,7 +500,7 @@ export default function ProductDetails({
         const loader = new THREE.GLTFLoader();
         const candidateUrls = [
           encodeURI(modelUrl),
-          '/models/t-shirt.mockup.glb',
+          '/models/tshirt-mockup.glb',
           '/models/tshirt-mockup.glb',
         ].filter((u, idx, arr) => u && arr.indexOf(u) === idx);
 
