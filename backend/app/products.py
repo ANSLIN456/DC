@@ -1,5 +1,7 @@
+import logging
 from datetime import datetime, timezone
 from typing import Any, Optional
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -12,6 +14,7 @@ from app.firebase import get_firestore
 
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
+logger = logging.getLogger(__name__)
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
@@ -29,6 +32,47 @@ def get_supabase_client() -> Client:
             detail="Supabase storage is not configured on the server.",
         )
     return create_client(settings.SUPABASE_URL, settings.SUPABASE_SECRET_KEY)
+
+
+def _extract_supabase_object_path(url: str, bucket_name: str) -> Optional[str]:
+    if not url:
+        return None
+    marker = f"/storage/v1/object/public/{bucket_name}/"
+    parsed = urlparse(url)
+    if marker in parsed.path:
+        return parsed.path.split(marker, 1)[1]
+    return None
+
+
+def _delete_supabase_images(product_data: dict[str, Any]) -> None:
+    bucket_name = settings.SUPABASE_STORAGE_BUCKET
+    candidate_urls = [
+        product_data.get("image", ""),
+        product_data.get("backPrintImage", ""),
+        *(product_data.get("gallery") or []),
+    ]
+    object_paths = list(
+        dict.fromkeys(
+            path
+            for url in candidate_urls
+            if isinstance(url, str)
+            and (path := _extract_supabase_object_path(url, bucket_name))
+        )
+    )
+
+    if not object_paths:
+        return
+
+    try:
+        supabase = get_supabase_client()
+        supabase.storage.from_(bucket_name).remove(object_paths)
+    except Exception:
+        logger.warning(
+            "Failed to delete Supabase Storage objects %s from bucket '%s'",
+            object_paths,
+            bucket_name,
+            exc_info=True,
+        )
 
 
 # --------------------------------------------------
@@ -118,10 +162,11 @@ async def upload_product_image(
         image_url = supabase.storage.from_(bucket_name).get_public_url(object_path)
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        logger.exception("Supabase upload failed")
         raise HTTPException(
             status_code=500,
-            detail="Unable to upload image to Supabase Storage.",
+            detail=f"Supabase upload error: {type(exc).__name__}: {exc}",
         )
 
     return {
@@ -272,12 +317,16 @@ def delete_product(
         db.collection("products")
         .document(product_id)
     )
+    snapshot = document_ref.get()
 
-    if not document_ref.get().exists:
+    if not snapshot.exists:
         raise HTTPException(
             status_code=404,
             detail="Product not found.",
         )
+
+    product_data = snapshot.to_dict() or {}
+    _delete_supabase_images(product_data)
 
     document_ref.delete()
 
